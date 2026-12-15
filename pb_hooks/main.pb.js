@@ -180,7 +180,20 @@ routerAdd(
       if (body[k] !== undefined && body[k] !== null) saved[k] = body[k];
     }
     // El secreto solo se cambia si mandan uno nuevo.
-    if (body.ig_app_secret) saved.ig_app_secret = String(body.ig_app_secret).trim();
+    if (body.ig_app_secret) {
+      const secret = String(body.ig_app_secret).trim();
+      // La clave secreta de la app son 32 caracteres (0-9, a-f). Un token de acceso (EA..., IG...) es mucho más largo.
+      if (!/^[0-9a-f]{32}$/i.test(secret)) {
+        return e.json(400, {
+          message:
+            "Eso no parece la clave secreta de la app de Instagram. Son 32 letras y números (aparece al pulsar Mostrar junto a «Clave secreta de la app de Instagram»). No pegues un token de acceso.",
+        });
+      }
+      saved.ig_app_secret = secret;
+    }
+    if (body.ig_app_id !== undefined && body.ig_app_id !== null && !/^\d{10,20}$/.test(String(body.ig_app_id).trim())) {
+      return e.json(400, { message: "El ID de la app de Instagram son solo números." });
+    }
     if (saved.public_url) saved.public_url = String(saved.public_url).trim().replace(/\/+$/, "");
     if (saved.ig_app_id) saved.ig_app_id = String(saved.ig_app_id).trim();
     saved.per_hour = Math.max(1, Math.min(750, Number(saved.per_hour) || 180));

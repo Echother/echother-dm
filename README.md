@@ -71,4 +71,4 @@ Instagram deja enviar un solo DM por comentario hasta que la persona responde o 
 
 ## Licencia
 
-MIT. Hecho por Echother.
+MIT. Hecho por [Echother](https://echother.com).
