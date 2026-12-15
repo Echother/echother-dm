@@ -1,6 +1,9 @@
 /// <reference path="../../pb_data/types.d.ts" />
 
-// Llamadas a la API de Instagram (Instagram API with Instagram Login).
+// Llamadas a la API de Instagram. Soporta dos formas de conectar:
+// - "unificado" (apps de Meta nuevas): inicio de sesión de Facebook para empresas con config_id,
+//   token de usuario del sistema y graph.facebook.com con el ID de la cuenta en la ruta.
+// - "instagram" (apps creadas antes de oct. 2026): inicio de sesión de Instagram y graph.instagram.com.
 
 const store = require(`${__hooks}/lib/store.js`);
 
@@ -10,9 +13,22 @@ const SCOPES = [
   "instagram_business_manage_comments",
 ].join(",");
 
+function isUnified() {
+  return !!store.getApp().config_id;
+}
+
 function graphBase() {
   const app = store.getApp();
-  return "https://graph.instagram.com/" + (app.api_version || "v26.0");
+  const host = isUnified() ? "https://graph.facebook.com/" : "https://graph.instagram.com/";
+  return host + (app.api_version || "v26.0");
+}
+
+// Con el inicio unificado, las llamadas llevan el ID de la cuenta; con el de Instagram, "me".
+function selfPath() {
+  if (!isUnified()) return "/me";
+  const acc = store.getAccount();
+  if (!acc || !acc.ig_user_id) throw new Error("No hay una cuenta de Instagram conectada.");
+  return "/" + enc(acc.ig_user_id);
 }
 
 function enc(v) {
@@ -81,6 +97,15 @@ function webhookUrl() {
 
 function authorizeUrl(state) {
   const app = store.getApp();
+  if (isUnified()) {
+    return (
+      "https://www.facebook.com/dialog/oauth?response_type=code" +
+      "&client_id=" + enc(app.ig_app_id) +
+      "&config_id=" + enc(app.config_id) +
+      "&redirect_uri=" + enc(redirectUri()) +
+      "&state=" + enc(state)
+    );
+  }
   return (
     "https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=1" +
     "&client_id=" + enc(app.ig_app_id) +
@@ -93,6 +118,18 @@ function authorizeUrl(state) {
 // Cambia el código de OAuth por un token de larga duración (60 días).
 function exchangeCode(code) {
   const app = store.getApp();
+  if (isUnified()) {
+    // Devuelve un token de usuario del sistema; su duración la define la configuración (puede no vencer).
+    const r = request({
+      url:
+        graphBase() + "/oauth/access_token" +
+        "?client_id=" + enc(app.ig_app_id) +
+        "&client_secret=" + enc(app.ig_app_secret) +
+        "&redirect_uri=" + enc(redirectUri()) +
+        "&code=" + enc(code),
+    });
+    return { token: r.access_token, expiresIn: Number(r.expires_in) || 0 };
+  }
   const form =
     "client_id=" + enc(app.ig_app_id) +
     "&client_secret=" + enc(app.ig_app_secret) +
@@ -123,16 +160,32 @@ function refreshToken(token) {
 }
 
 function me(token) {
+  if (isUnified()) {
+    const r = request({
+      url:
+        graphBase() +
+        "/me/assigned_instagram_accounts?fields=id,username,name,profile_picture_url&access_token=" + enc(token),
+    });
+    const list = (r && r.data) || [];
+    if (!list.length) {
+      throw new Error(
+        "Meta no devolvió ninguna cuenta de Instagram. Al conectar, elige tu cuenta de Instagram cuando te pregunte qué activos compartir.",
+      );
+    }
+    if (list.length > 1) store.log("warn", "Hay varias cuentas de Instagram; se usa @" + list[0].username);
+    return list[0];
+  }
   return request({
     url: graphBase() + "/me?fields=user_id,username,name,profile_picture_url&access_token=" + enc(token),
   });
 }
 
-function subscribe(token) {
+function subscribe(token, igUserId) {
+  const path = isUnified() ? "/" + enc(igUserId) : "/me";
   return request({
     url:
       graphBase() +
-      "/me/subscribed_apps?subscribed_fields=comments,messages,messaging_postbacks&access_token=" + enc(token),
+      path + "/subscribed_apps?subscribed_fields=comments,messages,messaging_postbacks&access_token=" + enc(token),
     method: "POST",
   });
 }
@@ -147,7 +200,7 @@ function listMedia(limit) {
   return request({
     url:
       graphBase() +
-      "/me/media?fields=id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp" +
+      selfPath() + "/media?fields=id,caption,media_type,media_product_type,media_url,thumbnail_url,permalink,timestamp" +
       "&limit=" + (limit || 40) +
       "&access_token=" + enc(token()),
   });
@@ -155,7 +208,7 @@ function listMedia(limit) {
 
 function sendMessage(recipient, message) {
   return request({
-    url: graphBase() + "/me/messages",
+    url: graphBase() + selfPath() + "/messages",
     method: "POST",
     headers: { "content-type": "application/json", authorization: "Bearer " + token() },
     body: JSON.stringify({ recipient: recipient, message: message }),
@@ -215,6 +268,7 @@ function sendWithButtons(recipient, text, buttons) {
 
 module.exports = {
   SCOPES,
+  isUnified,
   redirectUri,
   webhookUrl,
   authorizeUrl,

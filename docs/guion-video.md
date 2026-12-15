@@ -72,35 +72,41 @@ Graba con dos ventanas: el panel en **Conectar** a un lado y Meta al otro. Cada 
 4. Portafolio comercial: se puede seguir sin conectar ninguno.
 5. Crear.
 
-### 3. ID y clave secreta de Instagram
+### 3. ID y clave secreta de la app
 
-1. Casos de uso › Instagram › Personalizar › **Configuración de la API con inicio de sesión de Instagram**.
-2. Copia el **ID de la app de Instagram** y la **Clave secreta de la app de Instagram** (pulsa Mostrar; aquí tapa la pantalla).
-3. Pégalos en el panel, en **Conectar › Datos de tu app de Meta**, y Guardar.
+1. Configuración de la app › **Básica**.
+2. Copia el **Identificador de la app** y la **Clave secreta de la app** (pulsa Mostrar; aquí tapa la pantalla).
+3. Pégalos en el panel, en **Conectar › Datos de tu app de Meta**.
 
-> Ojo que conviene decir en el video: son los de Instagram, no el "ID de la app" de Facebook que sale en Configuración básica. Es el error más común.
+> Qué decir: "La clave secreta son 32 letras y números. Si lo que copias empieza por EA y es larguísimo, eso es un token, no la clave. El panel no te lo deja guardar."
 
-### 4. Cuenta como evaluadora
+### 4. Identificador de configuración
 
-1. Roles de la app › Roles › Agregar personas › **Evaluador de Instagram** › tu usuario.
-2. En instagram.com (navegador) › Configuración › Apps y sitios web › **Invitaciones de evaluador** › Aceptar.
+1. Casos de uso › Instagram › Personalizar › **API setup with Unified login**.
+2. En "Configura tu aplicación", copia el **Identificador de configuración** de "API de Instagram (inicio de sesión unificado)".
+3. Pégalo en el panel y **Guardar**. Muestra que el panel dice "Modo actual: inicio de sesión unificado".
 
-### 5. Webhook
+> Qué decir: "Meta cambió esto a finales de 2026: las apps nuevas se conectan con Facebook. Si tu app es vieja y ves 'inicio de sesión de Instagram', la guía tiene la otra forma."
 
-En la misma pantalla de la API de Instagram, sección **Configurar webhooks**:
+### 5. URL de redirección
+
+En la misma pantalla, **Registrar una nueva URL de redirección**: pega la "URL de redirección (OAuth)" del panel › **Guardar**, y revisa que quede seleccionada.
+
+> Qué decir: "Si te saltas esto, al conectar te sale 'Solicitud no válida'."
+
+### 6. Webhook
+
+En "Configura los webhooks":
 
 1. **URL de devolución de llamada**: copia "URL de devolución de llamada (webhook)" del panel.
 2. **Token de verificación**: copia el del panel.
 3. **Verificar y guardar**. Si sale bien, Echother DM está recibiendo bien desde internet.
 4. Suscribe los campos **comments**, **messages** y **messaging_postbacks**.
 
-### 6. Inicio de sesión
+### 7. Evaluadora y conectar
 
-Sección **Configurar el inicio de sesión empresarial de Instagram** › en **URL de redireccionamiento de OAuth** pega la del panel › Guardar.
-
-### 7. Conectar
-
-En el panel, **Conectar › Conectar Instagram**. Instagram pide iniciar sesión y aceptar los permisos. Vuelve al panel con "¡Instagram conectado!" y la cuenta aparece arriba.
+1. Roles de la app › Roles › Agregar personas › **Evaluador de Instagram** › tu usuario. En instagram.com › Configuración › Apps y sitios web › **Invitaciones de evaluador** › Aceptar.
+2. En el panel, **Conectar › Conectar Instagram**. Se abre Facebook: inicia sesión y, cuando pregunte qué compartir, marca tu cuenta de Instagram. Vuelve al panel con "¡Instagram conectado!" y la cuenta aparece arriba.
 
 ### 8. Publicar la app
 
@@ -129,6 +135,7 @@ En el panel, **Conectar › Conectar Instagram**. Instagram pide iniciar sesión
 ### Si algo falla en la grabación
 
 - **"Verificar y guardar" falla en Meta**: Echother DM está apagado o la dirección pública no abre. Abre la dirección en el navegador para comprobarlo.
+- **"Solicitud no válida" al conectar**: falta registrar la URL de redirección, o el ID de la app o el identificador de configuración no son de esta app.
 - **No pasa nada al comentar**: la app no está publicada, faltan campos en el webhook o comentaste con la misma cuenta conectada. Prueba **Conectar › Reactivar avisos**.
 - **El botón no responde**: falta "Permitir acceso a los mensajes" en Instagram.
 - Más casos en [meta.md](meta.md).

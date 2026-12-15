@@ -16,7 +16,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 export default function Connect() {
   const [s, setS] = useState<Status | null>(null);
-  const [form, setForm] = useState({ public_url: "", ig_app_id: "", ig_app_secret: "", per_hour: 180, per_minute: 20 });
+  const [form, setForm] = useState({ public_url: "", ig_app_id: "", config_id: "", ig_app_secret: "", per_hour: 180, per_minute: 20 });
   const [msg, setMsg] = useState<{ tone: "green" | "red"; text: string } | null>(null);
 
   async function load() {
@@ -26,6 +26,7 @@ export default function Connect() {
       ...f,
       public_url: st.app.public_url || window.location.origin,
       ig_app_id: st.app.ig_app_id,
+      config_id: st.app.config_id,
       per_hour: st.app.per_hour,
       per_minute: st.app.per_minute,
     }));
@@ -95,16 +96,24 @@ export default function Connect() {
 
         <Step n={2} title="Datos de tu app de Meta">
           <p className="text-sm text-mute">
-            En developers.facebook.com › tu app › Instagram › Configuración de la API con inicio de sesión de Instagram.
+            Apps nuevas (inicio de sesión unificado): el <b>ID de la app</b> y la <b>clave secreta</b> están en Configuración de la app › Básica; el{" "}
+            <b>identificador de configuración</b>, en Casos de uso › Instagram › API setup with Unified login. Si tu app todavía muestra
+            «Configuración de la API con inicio de sesión de Instagram», usa el ID y la clave de esa pantalla y deja vacío el identificador de configuración.
           </p>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field label="ID de la app de Instagram">
+          <div className="grid gap-4 md:grid-cols-3">
+            <Field label="ID de la app">
               <Input value={form.ig_app_id} onChange={(e) => setForm({ ...form, ig_app_id: e.target.value })} />
             </Field>
-            <Field label="Clave secreta de la app de Instagram" hint={s.app.has_secret ? "Ya guardada. Escribe otra solo si la cambias." : undefined}>
+            <Field label="Clave secreta de la app" hint={s.app.has_secret ? "Ya guardada. Escribe otra solo si la cambias." : "32 letras y números."}>
               <Input type="password" value={form.ig_app_secret} onChange={(e) => setForm({ ...form, ig_app_secret: e.target.value })} placeholder={s.app.has_secret ? "••••••••" : ""} />
             </Field>
+            <Field label="Identificador de configuración" hint="Solo con inicio de sesión unificado.">
+              <Input value={form.config_id} onChange={(e) => setForm({ ...form, config_id: e.target.value })} />
+            </Field>
           </div>
+          <p className="text-xs text-mute">
+            Modo actual: {s.app.login_mode === "unified" ? "inicio de sesión unificado (Facebook)" : "inicio de sesión de Instagram"}.
+          </p>
           <Button onClick={save}>Guardar</Button>
         </Step>
 
@@ -112,7 +121,7 @@ export default function Connect() {
           <div className="grid gap-4 md:grid-cols-2">
             <CopyValue label="URL de devolución de llamada (webhook)" value={s.app.webhook_url} />
             <CopyValue label="Token de verificación" value={s.app.verify_token} />
-            <CopyValue label="URL de redireccionamiento de OAuth" value={s.app.redirect_uri} />
+            <CopyValue label="URL de redirección (OAuth)" value={s.app.redirect_uri} />
             <CopyValue label="Política de privacidad" value={s.app.privacy_url} />
             <CopyValue label="Eliminación de datos" value={s.app.deletion_url} />
           </div>
@@ -125,7 +134,9 @@ export default function Connect() {
               {s.account.picture && <img src={s.account.picture} className="h-12 w-12 rounded-full" />}
               <div className="flex-1">
                 <div className="font-medium">@{s.account.username}</div>
-                <div className="text-xs text-mute">El acceso se renueva solo. Vence el {fmtDate(s.account.token_expires)}.</div>
+                <div className="text-xs text-mute">
+                  {s.account.token_expires ? `El acceso vence el ${fmtDate(s.account.token_expires)}.` : "El acceso no vence."}
+                </div>
               </div>
               <Badge tone="green">Conectada</Badge>
               <Button variant="ghost" onClick={() => action("/api/edm/resubscribe", "Avisos reactivados.")}>

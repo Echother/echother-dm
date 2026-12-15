@@ -85,7 +85,7 @@ sudo -u echother /opt/echother-dm/app/bin/pocketbase edm-url https://<tu-direcci
   --hooksDir=/opt/echother-dm/app/pb_hooks
 ```
 
-Después sigue [meta.md](meta.md) desde el paso 3. Si ya tenías la app de Meta configurada en tu computador, solo cambia en Meta la URL del webhook y la URL de redireccionamiento de OAuth por las nuevas, y vuelve a conectar Instagram desde el panel del VPS.
+Después sigue [meta.md](meta.md) desde el paso 3. Si ya tenías la app de Meta configurada en tu computador, solo cambia en Meta la URL del webhook y registra la nueva URL de redirección, y vuelve a conectar Instagram desde el panel del VPS.
 
 ## Mantenimiento
 

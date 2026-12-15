@@ -10,7 +10,7 @@ export async function api<T = any>(path: string, method = "GET", body?: unknown)
 
 export type Status = {
   app: {
-    ig_app_id: string;
+    ig_app_id: string; config_id: string; login_mode: "unified" | "instagram";
     has_secret: boolean;
     verify_token: string;
     public_url: string;

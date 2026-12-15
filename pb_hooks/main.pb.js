@@ -73,8 +73,8 @@ routerAdd(
     const app = store.getApp();
     const missing = [];
     if (!app.public_url) missing.push("la dirección pública");
-    if (!app.ig_app_id) missing.push("el ID de la app de Instagram");
-    if (!app.ig_app_secret) missing.push("el secreto de la app de Instagram");
+    if (!app.ig_app_id) missing.push("el ID de la app");
+    if (!app.ig_app_secret) missing.push("la clave secreta de la app");
     if (missing.length) return e.json(400, { message: "Falta " + missing.join(", ") + " en Ajustes." });
     const state = $security.randomString(32);
     store.setSetting("oauth_state", { state: state, at: Date.now() });
@@ -108,12 +108,13 @@ routerAdd("GET", "/api/edm/oauth/callback", (e) => {
       name: profile.name || "",
       picture: profile.profile_picture_url || "",
       token: t.token,
-      token_expires: Date.now() + t.expiresIn * 1000,
+      token_expires: t.expiresIn ? Date.now() + t.expiresIn * 1000 : 0,
+      mode: ig.isUnified() ? "unified" : "instagram",
       token_refreshed: Date.now(),
       connected_at: Date.now(),
     });
     try {
-      ig.subscribe(t.token);
+      ig.subscribe(t.token, String(profile.user_id || profile.id));
     } catch (err) {
       store.log("warn", "Cuenta conectada, pero falló la suscripción a avisos: " + err.message);
     }
@@ -140,6 +141,8 @@ routerAdd(
     return e.json(200, {
       app: {
         ig_app_id: app.ig_app_id,
+        config_id: app.config_id || "",
+        login_mode: ig.isUnified() ? "unified" : "instagram",
         has_secret: !!app.ig_app_secret,
         verify_token: app.verify_token,
         public_url: app.public_url,
@@ -176,7 +179,7 @@ routerAdd(
     const body = e.requestInfo().body || {};
     const app = store.getApp();
     const saved = Object.assign({}, store.getSetting("app", {}));
-    for (const k of ["ig_app_id", "public_url", "api_version", "per_hour", "per_minute"]) {
+    for (const k of ["ig_app_id", "config_id", "public_url", "api_version", "per_hour", "per_minute"]) {
       if (body[k] !== undefined && body[k] !== null) saved[k] = body[k];
     }
     // El secreto solo se cambia si mandan uno nuevo.
@@ -191,6 +194,10 @@ routerAdd(
       }
       saved.ig_app_secret = secret;
     }
+    if (body.config_id && !/^\d{10,20}$/.test(String(body.config_id).trim())) {
+      return e.json(400, { message: "El identificador de configuración son solo números." });
+    }
+    if (saved.config_id) saved.config_id = String(saved.config_id).trim();
     if (body.ig_app_id !== undefined && body.ig_app_id !== null && !/^\d{10,20}$/.test(String(body.ig_app_id).trim())) {
       return e.json(400, { message: "El ID de la app de Instagram son solo números." });
     }
@@ -229,7 +236,7 @@ routerAdd(
     const acc = store.getAccount();
     if (!acc) return e.json(400, { message: "No hay una cuenta conectada." });
     try {
-      ig.subscribe(acc.token);
+      ig.subscribe(acc.token, acc.ig_user_id);
       store.log("info", "Suscripción a avisos renovada");
       return e.json(200, { ok: true });
     } catch (err) {
@@ -291,7 +298,8 @@ cronAdd("edm-daily", "17 * * * *", () => {
   const ig = require(`${__hooks}/lib/ig.js`);
   const acc = store.getAccount();
   const day = 24 * 3600 * 1000;
-  if (acc && acc.token) {
+  // Con el inicio unificado no hay renovación: si la configuración da un token que vence, se reconecta.
+  if (acc && acc.token && acc.mode !== "unified") {
     const left = (acc.token_expires || 0) - Date.now();
     const age = Date.now() - (acc.token_refreshed || 0);
     if (left < 20 * day && age > day) {

@@ -57,7 +57,9 @@ Después dile que abra la **dirección pública** en el navegador (no `localhost
 
 ## Paso 5. App de Meta
 
-Sigue `docs/meta.md` con la persona, paso a paso, uno a la vez. Tú le dices qué tocar; ella te confirma. Los valores que debe pegar en Meta están en el panel, en **Conectar › Pega esto en Meta**, con botón de copiar. Los dos que debe traer de Meta (ID y clave secreta de la app de Instagram) los pega en **Conectar › Datos de tu app de Meta**.
+Sigue `docs/meta.md` con la persona, paso a paso, uno a la vez. Tú le dices qué tocar; ella te confirma. Los valores que debe pegar en Meta están en el panel, en **Conectar › Pega esto en Meta**, con botón de copiar. Lo que debe traer de Meta lo pega en **Conectar › Datos de tu app de Meta**. En apps nuevas (inicio de sesión unificado, lo normal desde finales de 2026) son tres: ID de la app y clave secreta (Configuración de la app › Básica) e identificador de configuración (Casos de uso › Instagram › API setup with Unified login). En apps anteriores con "inicio de sesión de Instagram" son solo el ID y la clave de esa pantalla, con el identificador vacío.
+
+Errores típicos en este paso: pegar un token de acceso (empieza por "EA" o "IG") en vez de la clave secreta de 32 caracteres; olvidar registrar la URL de redirección (Meta responde "Solicitud no válida"); no marcar la cuenta de Instagram como activo al conectar con Facebook. Recomienda una app de Meta solo para Echother DM: si reutiliza la de otra herramienta, el webhook de una le quita el suyo a la otra.
 
 Puntos donde la gente suele atascarse (revísalos con ella):
 - La cuenta de Instagram tiene que ser profesional y tener activado "Permitir acceso a los mensajes".
